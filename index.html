@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<title>Sistema de Escala Equipe - Sincronização Google Sheets</title>
+<title>Sistema de Escala - Versão Final Completa</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -18,6 +18,7 @@
     --success-color: #10b981;
     --warning-color: #f59e0b;
     --danger-color: #ef4444;
+    --evento-color: #8b5cf6;
 }
 body.dark-mode {
     --bg-gradient-start: #020617;
@@ -97,6 +98,10 @@ h1{
     color: var(--text-color); 
     font-weight:600;
     font-family: 'Outfit', sans-serif;
+    transition: all 0.2s;
+}
+.theme-toggle:hover{
+    transform: translateY(-2px);
 }
 .card{
     background: var(--card-bg); 
@@ -129,7 +134,7 @@ form{
     gap:15px; 
     margin-bottom:20px;
 }
-input, select, button{
+input, select, button, textarea{
     padding:14px 18px; 
     border-radius:12px; 
     border:1px solid var(--border-color); 
@@ -138,7 +143,11 @@ input, select, button{
     font-family: 'Outfit', sans-serif;
     font-size: 14px;
 }
-input:focus, select:focus{
+textarea{
+    resize: vertical;
+    min-height: 80px;
+}
+input:focus, select:focus, textarea:focus{
     outline: none;
     border-color: var(--header-bg);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
@@ -149,6 +158,7 @@ button{
     cursor:pointer; 
     border:none;
     font-weight: 600;
+    transition: all 0.2s;
 }
 button:hover{
     opacity:0.9; 
@@ -156,6 +166,8 @@ button:hover{
 }
 .btn-success{background: var(--success-color);}
 .btn-danger{background: var(--danger-color);}
+.btn-warning{background: var(--warning-color);}
+.btn-evento{background: var(--evento-color);}
 .btn-small{
     padding:6px 12px;
     font-size: 12px;
@@ -182,6 +194,15 @@ th{
 tbody tr:hover{
     background: var(--info-box-bg);
 }
+.equipe-badge{
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    margin: 2px;
+    color: white;
+}
 .calendario-grid{
     display:grid; 
     grid-template-columns:repeat(7,1fr); 
@@ -192,10 +213,12 @@ tbody tr:hover{
     border:2px solid var(--border-color); 
     border-radius:12px; 
     padding:12px 8px;
-    min-height:120px;
+    min-height:160px;
     cursor:pointer;
     transition: all 0.2s;
     background: var(--card-bg);
+    position: relative;
+    overflow: hidden;
 }
 .dia-box:hover{
     transform: scale(1.02);
@@ -217,9 +240,9 @@ tbody tr:hover{
     box-shadow: none;
 }
 .dia-numero{
-    font-size: 18px;
+    font-size: 20px;
     font-weight: 800;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     color: var(--header-bg);
 }
 body.dark-mode .dia-numero{
@@ -234,18 +257,48 @@ body.dark-mode .dia-numero{
     transform: none;
     box-shadow: none;
 }
+.dia-content{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
 .pessoa-tag{
-    background: var(--success-color);
     color: white;
-    padding: 4px 8px;
+    padding: 6px 8px;
     border-radius: 6px;
     font-size: 11px;
-    margin: 3px 0;
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     font-weight: 600;
+    gap: 4px;
+}
+.pessoa-nome{
+    flex: 1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+.pessoa-equipe{
+    font-size: 9px;
+    opacity: 0.8;
+    background: rgba(0,0,0,0.2);
+    padding: 2px 5px;
+    border-radius: 3px;
+}
+.evento-tag{
+    background: var(--evento-color);
+    color: white;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+}
+.evento-hora{
+    font-weight: 800;
 }
 .mes-nav{
     display:flex; 
@@ -278,7 +331,7 @@ body.dark-mode .dia-numero{
     background: var(--card-bg);
     padding: 40px;
     border-radius: 24px;
-    max-width: 700px;
+    max-width: 900px;
     width: 90%;
     max-height: 90vh;
     overflow-y: auto;
@@ -287,7 +340,7 @@ body.dark-mode .dia-numero{
 .modal-content h3{
     color: var(--header-bg);
     margin-bottom: 20px;
-    font-size: 1.5rem;
+    font-size: 1.8rem;
 }
 body.dark-mode .modal-content h3{
     color: #60a5fa;
@@ -302,14 +355,87 @@ body.dark-mode .modal-content h3{
 .modal-close:hover{
     color: var(--danger-color);
 }
-.pessoa-lista-item{
+.section-title{
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--header-bg);
+    margin: 25px 0 15px 0;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border-color);
+}
+body.dark-mode .section-title{
+    color: #60a5fa;
+}
+.pessoa-detalhada{
+    background: var(--info-box-bg);
+    padding: 20px;
+    border-radius: 12px;
+    margin: 12px 0;
+    border-left: 5px solid;
+}
+.pessoa-header-modal{
     display: flex;
     justify-content: space-between;
     align-items: center;
+    margin-bottom: 10px;
+}
+.pessoa-info-modal{
+    flex: 1;
+}
+.pessoa-nome-modal{
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+.pessoa-meta-modal{
+    font-size: 13px;
+    opacity: 0.8;
+}
+.pessoa-descricao-modal{
+    background: rgba(0,0,0,0.05);
     padding: 12px;
-    background: var(--info-box-bg);
     border-radius: 8px;
-    margin: 8px 0;
+    margin-top: 10px;
+    font-size: 14px;
+    font-style: italic;
+}
+body.dark-mode .pessoa-descricao-modal{
+    background: rgba(0,0,0,0.2);
+}
+.evento-detalhado{
+    background: var(--info-box-bg);
+    padding: 20px;
+    border-radius: 12px;
+    margin: 12px 0;
+    border-left: 5px solid var(--evento-color);
+}
+.evento-header-modal{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.evento-titulo-modal{
+    font-size: 18px;
+    font-weight: 700;
+}
+.evento-hora-modal{
+    background: var(--evento-color);
+    color: white;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.evento-descricao-modal{
+    background: rgba(0,0,0,0.05);
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-size: 14px;
+}
+body.dark-mode .evento-descricao-modal{
+    background: rgba(0,0,0,0.2);
 }
 .checkbox-group{
     margin: 20px 0;
@@ -322,6 +448,7 @@ body.dark-mode .modal-content h3{
     border-radius: 8px;
     margin: 8px 0;
     cursor: pointer;
+    transition: all 0.2s;
 }
 .checkbox-item:hover{
     background: var(--header-bg);
@@ -332,6 +459,46 @@ body.dark-mode .modal-content h3{
     width: 20px;
     height: 20px;
     cursor: pointer;
+}
+.tabs{
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid var(--border-color);
+}
+.tab{
+    padding: 12px 24px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text-color);
+    font-weight: 600;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+}
+.tab:hover{
+    background: var(--info-box-bg);
+    transform: none;
+}
+.tab.active{
+    color: var(--header-bg);
+    border-bottom-color: var(--header-bg);
+}
+.tab-content{
+    display: none;
+}
+.tab-content.active{
+    display: block;
+}
+.empty-state{
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-color);
+    opacity: 0.6;
+}
+.empty-state-icon{
+    font-size: 48px;
+    margin-bottom: 15px;
 }
 .oculto{display:none;}
 @keyframes fadeInUp {
@@ -346,8 +513,9 @@ body.dark-mode .modal-content h3{
 }
 @media (max-width: 768px){
     .calendario-grid{gap:4px;}
-    .dia-box{padding:8px 4px; font-size:10px; min-height:80px;}
+    .dia-box{padding:8px 4px; font-size:10px; min-height:120px;}
     h1{font-size: 1.8rem;}
+    .modal-content{padding: 20px;}
 }
 </style>
 </head>
@@ -355,7 +523,7 @@ body.dark-mode .modal-content h3{
 <div class="container">
 
 <div class="header-controls">
-<h1>👥 Sistema de Escala - Multi Pessoas</h1>
+<h1>👥 Sistema de Escala Profissional</h1>
 <div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
     <div class="sync-badge">
         <div class="sync-indicator" id="syncIndicator"></div>
@@ -388,13 +556,12 @@ body.dark-mode .modal-content h3{
 </div>
 </div>
 
-<!-- GESTÃO DE PESSOAS -->
+<!-- GESTÃO DE EQUIPES -->
 <div class="card">
-<h2>👤 Cadastro de Pessoas</h2>
-<form id="formPessoa">
-    <input type="text" id="nomePessoa" placeholder="Nome completo" required>
-    <input type="text" id="funcaoPessoa" placeholder="Função/Cargo" required>
-    <select id="corPessoa">
+<h2>👥 Cadastro de Equipes</h2>
+<form id="formEquipe">
+    <input type="text" id="nomeEquipe" placeholder="Nome da equipe (ex: Equipe Médica)" required>
+    <select id="corEquipe">
         <option value="#10b981">🟢 Verde</option>
         <option value="#3b82f6">🔵 Azul</option>
         <option value="#f59e0b">🟠 Laranja</option>
@@ -404,14 +571,48 @@ body.dark-mode .modal-content h3{
         <option value="#14b8a6">🔷 Ciano</option>
         <option value="#f97316">🟧 Coral</option>
     </select>
+    <button type="submit" style="grid-column:1/-1;" class="btn-success">➕ Criar Equipe</button>
+</form>
+
+<h3 style="margin-top:25px;margin-bottom:15px;">📋 Equipes Cadastradas</h3>
+<table>
+<thead><tr><th>Cor</th><th>Nome da Equipe</th><th>Membros</th><th>Ações</th></tr></thead>
+<tbody id="listaEquipes"></tbody>
+</table>
+</div>
+
+<!-- GESTÃO DE PESSOAS -->
+<div class="card">
+<h2>👤 Cadastro de Pessoas</h2>
+<form id="formPessoa">
+    <select id="equipeSelect" required>
+        <option value="">Selecione a equipe</option>
+    </select>
+    <input type="text" id="nomePessoa" placeholder="Nome completo" required>
+    <input type="text" id="funcaoPessoa" placeholder="Função/Cargo" required>
     <button type="submit" style="grid-column:1/-1;" class="btn-success">➕ Adicionar Pessoa</button>
 </form>
 
 <h3 style="margin-top:25px;margin-bottom:15px;">📋 Pessoas Cadastradas</h3>
 <table>
-<thead><tr><th>Cor</th><th>Nome</th><th>Função</th><th>Ações</th></tr></thead>
+<thead><tr><th>Equipe</th><th>Nome</th><th>Função</th><th>Ações</th></tr></thead>
 <tbody id="listaPessoas"></tbody>
 </table>
+</div>
+
+<!-- GESTÃO DE EVENTOS -->
+<div class="card">
+<h2>📆 Cadastro de Eventos</h2>
+<form id="formEvento">
+    <input type="date" id="dataEvento" required>
+    <input type="time" id="horaEvento" required>
+    <input type="text" id="tituloEvento" placeholder="Título do evento" required style="grid-column: 1/-1;">
+    <textarea id="descricaoEvento" placeholder="Descrição do evento" style="grid-column: 1/-1;"></textarea>
+    <button type="submit" style="grid-column:1/-1;" class="btn-evento">📌 Adicionar Evento</button>
+</form>
+
+<h3 style="margin-top:25px;margin-bottom:15px;">📋 Eventos Cadastrados</h3>
+<div id="listaEventos"></div>
 </div>
 
 <!-- CALENDÁRIO -->
@@ -433,21 +634,34 @@ body.dark-mode .modal-content h3{
 
 </div>
 
-<!-- MODAL ADICIONAR PESSOAS NO DIA -->
+<!-- MODAL VISUALIZAR DIA -->
 <div id="modalDia" class="modal">
 <div class="modal-content">
     <span class="modal-close" onclick="fecharModal()">&times;</span>
-    <h3 id="modalTitulo">Adicionar Pessoas</h3>
+    <h3 id="modalTitulo">📅 Detalhes do Dia</h3>
     
-    <div class="info-box" style="margin:20px 0;">
-        <strong>📌 Selecione as pessoas para este dia:</strong>
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab active" onclick="mudarTab('visualizar')">👁️ Visualizar</button>
+        <button class="tab" onclick="mudarTab('adicionar')">➕ Adicionar Pessoas</button>
     </div>
     
-    <div id="checkboxContainer" class="checkbox-group"></div>
+    <!-- TAB: VISUALIZAR -->
+    <div id="tabVisualizar" class="tab-content active">
+        <div id="visualizacaoDia"></div>
+    </div>
+    
+    <!-- TAB: ADICIONAR PESSOAS -->
+    <div id="tabAdicionar" class="tab-content">
+        <div class="info-box">
+            <strong>📌 Selecione as pessoas para adicionar:</strong>
+        </div>
+        <div id="checkboxContainer" class="checkbox-group"></div>
+        <button onclick="adicionarPessoasDia()" class="btn-success" style="width:100%;margin-top:15px;">💾 Adicionar Selecionadas</button>
+    </div>
     
     <div style="display:flex;gap:15px;margin-top:25px;">
-        <button onclick="salvarPessoasDia()" class="btn-success" style="flex:1;">💾 Salvar</button>
-        <button onclick="fecharModal()" class="btn-danger" style="flex:1;">❌ Cancelar</button>
+        <button onclick="fecharModal()" class="btn-danger" style="flex:1;">❌ Fechar</button>
     </div>
 </div>
 </div>
@@ -458,8 +672,10 @@ body.dark-mode .modal-content h3{
 // =========================
 const CONFIG_KEY = 'escala_api_config';
 let API_URL = '';
-let pessoas = [];
-let escalaData = {}; // {data: [pessoaId1, pessoaId2, ...]}
+let equipes = []; // [{id, nome, cor}]
+let pessoas = []; // [{id, nome, funcao, equipeId}]
+let escalaData = {}; // {data: [{pessoaId, descricao}, ...]}
+let eventos = []; // [{id, data, hora, titulo, descricao}]
 let mesAtual = new Date();
 let diaAtualSelecionado = null;
 let isSyncing = false;
@@ -470,13 +686,16 @@ let isSyncing = false;
 function init(){
     carregarConfig();
     carregarDadosLocal();
+    renderEquipes();
     renderPessoas();
+    renderEventos();
     renderCalendario();
     renderEstatisticas();
+    atualizarSelectEquipe();
     
     if(API_URL){
         sincronizarComSheets();
-        setInterval(sincronizarComSheets, 10000); // Sincroniza a cada 10s
+        setInterval(sincronizarComSheets, 10000);
     }
 }
 
@@ -555,13 +774,17 @@ function updateSyncStatus(msg, status){
 // PERSISTÊNCIA LOCAL
 // =========================
 function salvarDadosLocal(){
+    localStorage.setItem('escala_equipes', JSON.stringify(equipes));
     localStorage.setItem('escala_pessoas', JSON.stringify(pessoas));
     localStorage.setItem('escala_data', JSON.stringify(escalaData));
+    localStorage.setItem('escala_eventos', JSON.stringify(eventos));
 }
 
 function carregarDadosLocal(){
+    equipes = JSON.parse(localStorage.getItem('escala_equipes')) || [];
     pessoas = JSON.parse(localStorage.getItem('escala_pessoas')) || [];
     escalaData = JSON.parse(localStorage.getItem('escala_data')) || {};
+    eventos = JSON.parse(localStorage.getItem('escala_eventos')) || [];
 }
 
 // =========================
@@ -574,18 +797,22 @@ async function sincronizarComSheets(){
     updateSyncStatus('Sincronizando...', 'syncing');
     
     try{
-        // Buscar dados do Sheets
         const response = await fetch(`${API_URL}?action=getData`);
         const data = await response.json();
         
         if(data.success){
+            equipes = data.equipes || [];
             pessoas = data.pessoas || [];
             escalaData = data.escalaData || {};
+            eventos = data.eventos || [];
             
             salvarDadosLocal();
+            renderEquipes();
             renderPessoas();
+            renderEventos();
             renderCalendario();
             renderEstatisticas();
+            atualizarSelectEquipe();
             
             updateSyncStatus('Sincronizado', 'success');
         } else {
@@ -637,6 +864,71 @@ async function enviarParaSheets(action, payload){
 }
 
 // =========================
+// GESTÃO DE EQUIPES
+// =========================
+document.getElementById('formEquipe').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const equipe = {
+        id: Date.now(),
+        nome: document.getElementById('nomeEquipe').value,
+        cor: document.getElementById('corEquipe').value
+    };
+    
+    equipes.push(equipe);
+    await enviarParaSheets('saveEquipe', equipe);
+    
+    e.target.reset();
+    renderEquipes();
+    atualizarSelectEquipe();
+});
+
+function renderEquipes(){
+    const lista = document.getElementById('listaEquipes');
+    lista.innerHTML = '';
+    
+    equipes.forEach(eq => {
+        const membros = pessoas.filter(p => p.equipeId === eq.id).length;
+        lista.innerHTML += `<tr>
+            <td><div style="width:30px;height:30px;background:${eq.cor};border-radius:50%;margin:auto;"></div></td>
+            <td><strong>${eq.nome}</strong></td>
+            <td>${membros} ${membros === 1 ? 'membro' : 'membros'}</td>
+            <td>
+                <button class="btn-small btn-danger" onclick="deletarEquipe(${eq.id})">🗑️ Excluir</button>
+            </td>
+        </tr>`;
+    });
+}
+
+async function deletarEquipe(id){
+    const membros = pessoas.filter(p => p.equipeId === id);
+    if(membros.length > 0){
+        alert('⚠️ Não é possível excluir uma equipe com membros! Remova os membros primeiro.');
+        return;
+    }
+    
+    if(!confirm('⚠️ Deseja excluir esta equipe?')) return;
+    
+    equipes = equipes.filter(eq => eq.id !== id);
+    await enviarParaSheets('deleteEquipe', {id});
+    renderEquipes();
+    atualizarSelectEquipe();
+}
+
+function atualizarSelectEquipe(){
+    const select = document.getElementById('equipeSelect');
+    select.innerHTML = '<option value="">Selecione a equipe</option>';
+    
+    equipes.forEach(eq => {
+        select.innerHTML += `<option value="${eq.id}">${eq.nome}</option>`;
+    });
+}
+
+function getEquipe(id){
+    return equipes.find(eq => eq.id === id);
+}
+
+// =========================
 // GESTÃO DE PESSOAS
 // =========================
 document.getElementById('formPessoa').addEventListener('submit', async (e) => {
@@ -644,9 +936,9 @@ document.getElementById('formPessoa').addEventListener('submit', async (e) => {
     
     const pessoa = {
         id: Date.now(),
+        equipeId: parseInt(document.getElementById('equipeSelect').value),
         nome: document.getElementById('nomePessoa').value,
-        funcao: document.getElementById('funcaoPessoa').value,
-        cor: document.getElementById('corPessoa').value
+        funcao: document.getElementById('funcaoPessoa').value
     };
     
     pessoas.push(pessoa);
@@ -654,6 +946,7 @@ document.getElementById('formPessoa').addEventListener('submit', async (e) => {
     
     e.target.reset();
     renderPessoas();
+    renderEquipes();
 });
 
 function renderPessoas(){
@@ -661,14 +954,21 @@ function renderPessoas(){
     lista.innerHTML = '';
     
     pessoas.forEach(p => {
-        lista.innerHTML += `<tr>
-            <td><div style="width:30px;height:30px;background:${p.cor};border-radius:50%;margin:auto;"></div></td>
-            <td>${p.nome}</td>
-            <td>${p.funcao}</td>
-            <td>
-                <button class="btn-small btn-danger" onclick="deletarPessoa(${p.id})">🗑️ Excluir</button>
-            </td>
-        </tr>`;
+        const equipe = getEquipe(p.equipeId);
+        if(equipe){
+            lista.innerHTML += `<tr>
+                <td>
+                    <span class="equipe-badge" style="background:${equipe.cor};">
+                        ${equipe.nome}
+                    </span>
+                </td>
+                <td>${p.nome}</td>
+                <td>${p.funcao}</td>
+                <td>
+                    <button class="btn-small btn-danger" onclick="deletarPessoa(${p.id})">🗑️ Excluir</button>
+                </td>
+            </tr>`;
+        }
     });
 }
 
@@ -677,9 +977,8 @@ async function deletarPessoa(id){
     
     pessoas = pessoas.filter(p => p.id !== id);
     
-    // Remover pessoa de todas as datas
     Object.keys(escalaData).forEach(data => {
-        escalaData[data] = escalaData[data].filter(pId => pId !== id);
+        escalaData[data] = escalaData[data].filter(item => item.pessoaId !== id);
         if(escalaData[data].length === 0){
             delete escalaData[data];
         }
@@ -687,8 +986,69 @@ async function deletarPessoa(id){
     
     await enviarParaSheets('deletePessoa', {id, escalaData});
     renderPessoas();
+    renderEquipes();
     renderCalendario();
     renderEstatisticas();
+}
+
+// =========================
+// GESTÃO DE EVENTOS
+// =========================
+document.getElementById('formEvento').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const evento = {
+        id: Date.now(),
+        data: document.getElementById('dataEvento').value,
+        hora: document.getElementById('horaEvento').value,
+        titulo: document.getElementById('tituloEvento').value,
+        descricao: document.getElementById('descricaoEvento').value
+    };
+    
+    eventos.push(evento);
+    await enviarParaSheets('saveEvento', evento);
+    
+    e.target.reset();
+    renderEventos();
+    renderCalendario();
+});
+
+function renderEventos(){
+    const lista = document.getElementById('listaEventos');
+    if(eventos.length === 0){
+        lista.innerHTML = '<div class="info-box">Nenhum evento cadastrado ainda.</div>';
+        return;
+    }
+    
+    lista.innerHTML = '';
+    const eventosSorted = [...eventos].sort((a, b) => new Date(a.data + ' ' + a.hora) - new Date(b.data + ' ' + b.hora));
+    
+    eventosSorted.forEach(e => {
+        const [ano, mes, dia] = e.data.split('-');
+        lista.innerHTML += `
+            <div class="evento-detalhado">
+                <div style="display:flex;justify-content:space-between;align-items:start;gap:15px;">
+                    <div style="flex:1;">
+                        <div class="evento-titulo-modal">📌 ${e.titulo}</div>
+                        <div style="font-size:13px;margin-top:5px;opacity:0.8;">
+                            📅 ${dia}/${mes}/${ano} às ${e.hora}
+                        </div>
+                        ${e.descricao ? `<div class="evento-descricao-modal" style="margin-top:10px;">${e.descricao}</div>` : ''}
+                    </div>
+                    <button class="btn-small btn-danger" onclick="deletarEvento(${e.id})">🗑️</button>
+                </div>
+            </div>
+        `;
+    });
+}
+
+async function deletarEvento(id){
+    if(!confirm('⚠️ Deseja excluir este evento?')) return;
+    
+    eventos = eventos.filter(e => e.id !== id);
+    await enviarParaSheets('deleteEvento', {id});
+    renderEventos();
+    renderCalendario();
 }
 
 // =========================
@@ -707,7 +1067,6 @@ function renderCalendario(){
     const calendario = document.getElementById('calendario');
     calendario.innerHTML = '';
     
-    // Headers
     ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].forEach(dia => {
         const div = document.createElement('div');
         div.className = 'dia-box dia-header';
@@ -715,30 +1074,50 @@ function renderCalendario(){
         calendario.appendChild(div);
     });
     
-    // Dias vazios
     for(let i = 0; i < primeiroDia; i++){
         const div = document.createElement('div');
         div.className = 'dia-box dia-vazio';
         calendario.appendChild(div);
     }
     
-    // Dias do mês
     for(let dia = 1; dia <= ultimoDia; dia++){
         const dataStr = `${ano}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
         const pessoasDia = escalaData[dataStr] || [];
+        const eventosDia = eventos.filter(e => e.data === dataStr);
         
         const div = document.createElement('div');
         div.className = 'dia-box';
         
-        let html = `<div class="dia-numero">${dia}</div>`;
+        let html = `<div class="dia-numero">${dia}</div><div class="dia-content">`;
         
-        pessoasDia.forEach(pId => {
-            const pessoa = pessoas.find(p => p.id === pId);
+        // Mostrar pessoas escaladas
+        pessoasDia.forEach(item => {
+            const pessoa = pessoas.find(p => p.id === item.pessoaId);
             if(pessoa){
-                html += `<div class="pessoa-tag" style="background:${pessoa.cor};">${pessoa.nome.split(' ')[0]}</div>`;
+                const equipe = getEquipe(pessoa.equipeId);
+                if(equipe){
+                    html += `
+                        <div class="pessoa-tag" style="background:${equipe.cor};">
+                            <span class="pessoa-nome">${pessoa.nome.split(' ')[0]}</span>
+                            <span class="pessoa-equipe">${equipe.nome.substring(0, 8)}</span>
+                        </div>
+                    `;
+                }
             }
         });
         
+        // Mostrar eventos
+        eventosDia.forEach(evento => {
+            html += `
+                <div class="evento-tag">
+                    <span>⏰</span>
+                    <span class="evento-hora">${evento.hora}</span>
+                    <span>${evento.titulo.substring(0, 15)}${evento.titulo.length > 15 ? '...' : ''}</span>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
         div.innerHTML = html;
         div.onclick = () => abrirModalDia(dataStr);
         calendario.appendChild(div);
@@ -760,24 +1139,9 @@ function abrirModalDia(data){
     
     document.getElementById('modalTitulo').textContent = `📅 ${dia}/${mes}/${ano}`;
     
-    const container = document.getElementById('checkboxContainer');
-    container.innerHTML = '';
-    
-    const pessoasSelecionadas = escalaData[data] || [];
-    
-    pessoas.forEach(pessoa => {
-        const checked = pessoasSelecionadas.includes(pessoa.id) ? 'checked' : '';
-        
-        container.innerHTML += `
-            <div class="checkbox-item">
-                <input type="checkbox" id="check_${pessoa.id}" value="${pessoa.id}" ${checked}>
-                <div style="width:20px;height:20px;background:${pessoa.cor};border-radius:50%;margin-right:10px;"></div>
-                <label for="check_${pessoa.id}" style="flex:1;cursor:pointer;">
-                    <strong>${pessoa.nome}</strong> - ${pessoa.funcao}
-                </label>
-            </div>
-        `;
-    });
+    mudarTab('visualizar');
+    renderVisualizacaoDia();
+    renderCheckboxPessoas();
     
     document.getElementById('modalDia').classList.add('show');
 }
@@ -787,27 +1151,181 @@ function fecharModal(){
     diaAtualSelecionado = null;
 }
 
-async function salvarPessoasDia(){
-    if(!diaAtualSelecionado) return;
+function mudarTab(tab){
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
     
-    const checkboxes = document.querySelectorAll('#checkboxContainer input[type="checkbox"]');
-    const pessoasSelecionadas = [];
+    if(tab === 'visualizar'){
+        document.querySelector('.tab:nth-child(1)').classList.add('active');
+        document.getElementById('tabVisualizar').classList.add('active');
+    } else if(tab === 'adicionar'){
+        document.querySelector('.tab:nth-child(2)').classList.add('active');
+        document.getElementById('tabAdicionar').classList.add('active');
+    }
+}
+
+function renderVisualizacaoDia(){
+    const container = document.getElementById('visualizacaoDia');
+    const pessoasDia = escalaData[diaAtualSelecionado] || [];
+    const eventosDia = eventos.filter(e => e.data === diaAtualSelecionado);
     
-    checkboxes.forEach(cb => {
-        if(cb.checked){
-            pessoasSelecionadas.push(parseInt(cb.value));
-        }
-    });
+    let html = '';
     
-    if(pessoasSelecionadas.length === 0){
-        delete escalaData[diaAtualSelecionado];
+    // PESSOAS ESCALADAS
+    html += '<div class="section-title">👥 Pessoas Escaladas</div>';
+    
+    if(pessoasDia.length === 0){
+        html += `
+            <div class="empty-state">
+                <div class="empty-state-icon">😔</div>
+                <div>Nenhuma pessoa escalada para este dia</div>
+            </div>
+        `;
     } else {
-        escalaData[diaAtualSelecionado] = pessoasSelecionadas;
+        pessoasDia.forEach(item => {
+            const pessoa = pessoas.find(p => p.id === item.pessoaId);
+            if(pessoa){
+                const equipe = getEquipe(pessoa.equipeId);
+                if(equipe){
+                    html += `
+                        <div class="pessoa-detalhada" style="border-color:${equipe.cor};">
+                            <div class="pessoa-header-modal">
+                                <div class="pessoa-info-modal">
+                                    <div class="pessoa-nome-modal">${pessoa.nome}</div>
+                                    <div class="pessoa-meta-modal">
+                                        <span class="equipe-badge" style="background:${equipe.cor};">
+                                            ${equipe.nome}
+                                        </span>
+                                        • ${pessoa.funcao}
+                                    </div>
+                                </div>
+                                <button class="btn-small btn-danger" onclick="removerPessoaDia(${item.pessoaId})">
+                                    🗑️ Remover
+                                </button>
+                            </div>
+                            ${item.descricao ? `<div class="pessoa-descricao-modal">💬 ${item.descricao}</div>` : ''}
+                        </div>
+                    `;
+                }
+            }
+        });
     }
     
-    await enviarParaSheets('saveEscalaData', {data: diaAtualSelecionado, pessoas: pessoasSelecionadas});
+    // EVENTOS DO DIA
+    html += '<div class="section-title">📆 Eventos do Dia</div>';
     
-    fecharModal();
+    if(eventosDia.length === 0){
+        html += `
+            <div class="empty-state">
+                <div class="empty-state-icon">📭</div>
+                <div>Nenhum evento marcado para este dia</div>
+            </div>
+        `;
+    } else {
+        eventosDia.forEach(evento => {
+            html += `
+                <div class="evento-detalhado">
+                    <div class="evento-header-modal">
+                        <span style="font-size:24px;">📌</span>
+                        <div style="flex:1;">
+                            <div class="evento-titulo-modal">${evento.titulo}</div>
+                        </div>
+                        <div class="evento-hora-modal">⏰ ${evento.hora}</div>
+                    </div>
+                    ${evento.descricao ? `<div class="evento-descricao-modal">${evento.descricao}</div>` : ''}
+                </div>
+            `;
+        });
+    }
+    
+    container.innerHTML = html;
+}
+
+function renderCheckboxPessoas(){
+    const container = document.getElementById('checkboxContainer');
+    container.innerHTML = '';
+    
+    const pessoasDia = escalaData[diaAtualSelecionado] || [];
+    const idsEscalados = pessoasDia.map(item => item.pessoaId);
+    
+    const pessoasDisponiveis = pessoas.filter(p => !idsEscalados.includes(p.id));
+    
+    if(pessoasDisponiveis.length === 0){
+        container.innerHTML = '<div class="info-box">✅ Todas as pessoas já estão escaladas para este dia.</div>';
+        return;
+    }
+    
+    pessoasDisponiveis.forEach(pessoa => {
+        const equipe = getEquipe(pessoa.equipeId);
+        if(equipe){
+            container.innerHTML += `
+                <div class="checkbox-item">
+                    <input type="checkbox" id="check_${pessoa.id}" value="${pessoa.id}">
+                    <div style="width:20px;height:20px;background:${equipe.cor};border-radius:50%;margin-right:10px;"></div>
+                    <label for="check_${pessoa.id}" style="flex:1;cursor:pointer;">
+                        <strong>${pessoa.nome}</strong> - ${pessoa.funcao}
+                        <br><small style="opacity:0.7;">${equipe.nome}</small>
+                    </label>
+                </div>
+            `;
+        }
+    });
+}
+
+async function adicionarPessoasDia(){
+    if(!diaAtualSelecionado) return;
+    
+    const checkboxes = document.querySelectorAll('#checkboxContainer input[type="checkbox"]:checked');
+    
+    if(checkboxes.length === 0){
+        alert('⚠️ Selecione pelo menos uma pessoa!');
+        return;
+    }
+    
+    for(const cb of checkboxes){
+        const pessoaId = parseInt(cb.value);
+        const pessoa = pessoas.find(p => p.id === pessoaId);
+        
+        const descricao = prompt(`💬 Descrição/Motivo para ${pessoa.nome}:\n(Opcional - deixe em branco se não quiser adicionar)`);
+        
+        if(!escalaData[diaAtualSelecionado]){
+            escalaData[diaAtualSelecionado] = [];
+        }
+        
+        escalaData[diaAtualSelecionado].push({
+            pessoaId: pessoaId,
+            descricao: descricao || ''
+        });
+    }
+    
+    await enviarParaSheets('saveEscalaData', {
+        data: diaAtualSelecionado, 
+        escala: escalaData[diaAtualSelecionado]
+    });
+    
+    renderVisualizacaoDia();
+    renderCheckboxPessoas();
+    renderCalendario();
+    renderEstatisticas();
+    mudarTab('visualizar');
+}
+
+async function removerPessoaDia(pessoaId){
+    if(!confirm('⚠️ Deseja remover esta pessoa do dia?')) return;
+    
+    escalaData[diaAtualSelecionado] = escalaData[diaAtualSelecionado].filter(item => item.pessoaId !== pessoaId);
+    
+    if(escalaData[diaAtualSelecionado].length === 0){
+        delete escalaData[diaAtualSelecionado];
+    }
+    
+    await enviarParaSheets('saveEscalaData', {
+        data: diaAtualSelecionado, 
+        escala: escalaData[diaAtualSelecionado] || []
+    });
+    
+    renderVisualizacaoDia();
+    renderCheckboxPessoas();
     renderCalendario();
     renderEstatisticas();
 }
@@ -824,34 +1342,39 @@ function renderEstatisticas(){
     
     const stats = {};
     pessoas.forEach(p => {
-        stats[p.id] = {nome: p.nome, cor: p.cor, count: 0};
+        const equipe = getEquipe(p.equipeId);
+        if(equipe){
+            stats[p.id] = {nome: p.nome, equipe: equipe.nome, cor: equipe.cor, count: 0};
+        }
     });
     
-    // Contar dias trabalhados no mês atual
     Object.keys(escalaData).forEach(data => {
         const dataObj = new Date(data + 'T00:00:00');
         if(dataObj >= primeiroDia && dataObj <= ultimoDia){
-            escalaData[data].forEach(pId => {
-                if(stats[pId]){
-                    stats[pId].count++;
+            escalaData[data].forEach(item => {
+                if(stats[item.pessoaId]){
+                    stats[item.pessoaId].count++;
                 }
             });
         }
     });
     
     const container = document.getElementById('estatisticas');
-    container.innerHTML = '';
+    container.innerHTML = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;">';
     
     Object.values(stats).forEach(stat => {
         container.innerHTML += `
-            <div style="background:var(--info-box-bg);padding:20px;border-radius:12px;text-align:center;margin:10px;">
-                <div style="width:40px;height:40px;background:${stat.cor};border-radius:50%;margin:0 auto 10px;"></div>
-                <div style="font-weight:700;font-size:18px;">${stat.nome}</div>
-                <div style="font-size:32px;font-weight:800;color:var(--header-bg);margin:10px 0;">${stat.count}</div>
+            <div style="background:var(--info-box-bg);padding:20px;border-radius:12px;text-align:center;">
+                <div style="width:50px;height:50px;background:${stat.cor};border-radius:50%;margin:0 auto 10px;"></div>
+                <div style="font-weight:700;font-size:16px;">${stat.nome}</div>
+                <div style="font-size:12px;opacity:0.7;margin:5px 0;">${stat.equipe}</div>
+                <div style="font-size:36px;font-weight:800;color:var(--header-bg);margin:10px 0;">${stat.count}</div>
                 <div style="font-size:12px;opacity:0.7;">dias neste mês</div>
             </div>
         `;
     });
+    
+    container.innerHTML += '</div>';
 }
 
 // =========================
@@ -866,7 +1389,6 @@ if(localStorage.getItem('darkMode') === 'true'){
     document.body.classList.add('dark-mode');
 }
 
-// Fechar modal clicando fora
 window.onclick = (e) => {
     const modal = document.getElementById('modalDia');
     if(e.target === modal){
@@ -874,7 +1396,6 @@ window.onclick = (e) => {
     }
 };
 
-// Inicializar
 window.addEventListener('DOMContentLoaded', init);
 </script>
 </body>
