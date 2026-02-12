@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Sistema de Escala Equipe - Sincronização Google Sheets</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg-gradient-start: #0f172a;
+    --bg-gradient-end: #1e293b;
+    --card-bg: #ffffff;
+    --text-color: #1e293b;
+    --header-bg: #3b82f6;
+    --header-text: #fff;
+    --border-color: #e2e8f0;
+    --info-box-bg: #f0f9ff;
+    --success-color: #10b981;
+    --warning-color: #f59e0b;
+    --danger-color: #ef4444;
+}
+body.dark-mode {
+    --bg-gradient-start: #020617;
+    --bg-gradient-end: #0f172a;
+    --card-bg: #1e293b;
+    --text-color: #e2e8f0;
+    --border-color: #334155;
+    --info-box-bg: #1e3a5f;
+}
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body{
+    font-family: 'Outfit', sans-serif;
+    background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+    color: var(--text-color);
+    min-height:100vh;
+    line-height: 1.6;
+}
+.container{
+    max-width:1800px; 
+    margin:auto; 
+    padding:40px 20px;
+}
+.header-controls{
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center; 
+    margin-bottom:40px; 
+    flex-wrap:wrap; 
+    gap:20px;
+    padding: 30px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+h1{
+    color:#fff; 
+    margin:0;
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+}
+.sync-badge{
+    background: var(--card-bg); 
+    padding:12px 24px; 
+    border-radius:30px; 
+    font-size:14px; 
+    display:flex; 
+    align-items:center; 
+    gap:10px; 
+    font-weight:600;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+.sync-indicator{
+    width:12px; 
+    height:12px; 
+    border-radius:50%; 
+    background:#10b981; 
+    animation: pulse 2s infinite;
+}
+.sync-indicator.syncing{background:#3b82f6;}
+.sync-indicator.error{background:#ef4444;}
+@keyframes pulse { 
+    0%, 100% { opacity: 1; } 
+    50% { opacity: 0.5; } 
+}
+.theme-toggle{
+    background: var(--card-bg); 
+    border:none; 
+    padding:12px 24px; 
+    border-radius:30px; 
+    cursor:pointer; 
+    color: var(--text-color); 
+    font-weight:600;
+    font-family: 'Outfit', sans-serif;
+}
+.card{
+    background: var(--card-bg); 
+    border-radius:24px; 
+    padding:35px; 
+    margin-bottom:30px; 
+    box-shadow:0 10px 40px rgba(0,0,0,.15);
+    border: 1px solid var(--border-color);
+    animation: fadeInUp 0.6s ease-out;
+}
+.card h2{
+    margin-top:0; 
+    color: var(--header-bg);
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 25px;
+}
+body.dark-mode .card h2{color: #60a5fa;}
+.info-box{
+    background: var(--info-box-bg); 
+    padding:20px; 
+    border-radius:12px; 
+    margin-bottom:20px; 
+    font-size:14px;
+    border: 1px solid var(--border-color);
+}
+form{
+    display:grid; 
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); 
+    gap:15px; 
+    margin-bottom:20px;
+}
+input, select, button{
+    padding:14px 18px; 
+    border-radius:12px; 
+    border:1px solid var(--border-color); 
+    background: var(--card-bg); 
+    color: var(--text-color);
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+}
+input:focus, select:focus{
+    outline: none;
+    border-color: var(--header-bg);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+button{
+    background: var(--header-bg); 
+    color: var(--header-text); 
+    cursor:pointer; 
+    border:none;
+    font-weight: 600;
+}
+button:hover{
+    opacity:0.9; 
+    transform: translateY(-2px);
+}
+.btn-success{background: var(--success-color);}
+.btn-danger{background: var(--danger-color);}
+.btn-small{
+    padding:6px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+}
+table{
+    width:100%; 
+    border-collapse:collapse; 
+    margin-top:20px;
+}
+th, td{
+    padding:14px 12px; 
+    border:1px solid var(--border-color); 
+    text-align:center;
+    font-size: 14px;
+}
+th{
+    background: var(--header-bg); 
+    color: var(--header-text);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 12px;
+}
+tbody tr:hover{
+    background: var(--info-box-bg);
+}
+.calendario-grid{
+    display:grid; 
+    grid-template-columns:repeat(7,1fr); 
+    gap:8px; 
+    margin-top:20px;
+}
+.dia-box{
+    border:2px solid var(--border-color); 
+    border-radius:12px; 
+    padding:12px 8px;
+    min-height:120px;
+    cursor:pointer;
+    transition: all 0.2s;
+    background: var(--card-bg);
+}
+.dia-box:hover{
+    transform: scale(1.02);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    border-color: var(--header-bg);
+}
+.dia-header{
+    background: var(--header-bg); 
+    color: var(--header-text); 
+    font-weight:700;
+    text-transform: uppercase;
+    font-size: 11px;
+    padding: 10px;
+    min-height: auto;
+    cursor: default;
+}
+.dia-header:hover{
+    transform: none;
+    box-shadow: none;
+}
+.dia-numero{
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    color: var(--header-bg);
+}
+body.dark-mode .dia-numero{
+    color: #60a5fa;
+}
+.dia-vazio{
+    border: none;
+    background: transparent;
+    cursor: default;
+}
+.dia-vazio:hover{
+    transform: none;
+    box-shadow: none;
+}
+.pessoa-tag{
+    background: var(--success-color);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    margin: 3px 0;
+    display: block;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.mes-nav{
+    display:flex; 
+    justify-content:space-between; 
+    align-items:center; 
+    margin-bottom:25px; 
+    flex-wrap:wrap;
+    gap:15px;
+}
+.mes-nav h3{
+    font-size: 1.5rem;
+    color: var(--text-color);
+}
+.modal{
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+}
+.modal.show{
+    display: flex;
+}
+.modal-content{
+    background: var(--card-bg);
+    padding: 40px;
+    border-radius: 24px;
+    max-width: 700px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+.modal-content h3{
+    color: var(--header-bg);
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+}
+body.dark-mode .modal-content h3{
+    color: #60a5fa;
+}
+.modal-close{
+    float: right;
+    font-size: 28px;
+    cursor: pointer;
+    color: var(--text-color);
+    line-height: 1;
+}
+.modal-close:hover{
+    color: var(--danger-color);
+}
+.pessoa-lista-item{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px;
+    background: var(--info-box-bg);
+    border-radius: 8px;
+    margin: 8px 0;
+}
+.checkbox-group{
+    margin: 20px 0;
+}
+.checkbox-item{
+    display: flex;
+    align-items: center;
+    padding: 12px;
+    background: var(--info-box-bg);
+    border-radius: 8px;
+    margin: 8px 0;
+    cursor: pointer;
+}
+.checkbox-item:hover{
+    background: var(--header-bg);
+    color: white;
+}
+.checkbox-item input{
+    margin-right: 12px;
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+.oculto{display:none;}
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+@media (max-width: 768px){
+    .calendario-grid{gap:4px;}
+    .dia-box{padding:8px 4px; font-size:10px; min-height:80px;}
+    h1{font-size: 1.8rem;}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header-controls">
+<h1>👥 Sistema de Escala - Multi Pessoas</h1>
+<div style="display:flex;gap:15px;align-items:center;flex-wrap:wrap;">
+    <div class="sync-badge">
+        <div class="sync-indicator" id="syncIndicator"></div>
+        <span id="syncStatus">Sincronizado</span>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()">🌓 Tema</button>
+</div>
+</div>
+
+<div class="card">
+<div class="info-box" id="statusInfo">
+    ⚙️ Configure sua URL do Google Apps Script abaixo
+</div>
+</div>
+
+<!-- CONFIGURAÇÃO API -->
+<div class="card">
+<h2>🔗 Configuração do Google Sheets</h2>
+<div class="info-box">
+    <strong>📋 Instruções:</strong><br>
+    1. Copie o código Apps Script fornecido<br>
+    2. Cole no editor do Google Apps Script<br>
+    3. Implante como Web App<br>
+    4. Cole a URL gerada abaixo
+</div>
+<div style="display:flex;gap:15px;flex-wrap:wrap;">
+    <input type="text" id="apiUrl" placeholder="Cole a URL do Apps Script aqui" style="flex:1;">
+    <button onclick="salvarConfigAPI()" class="btn-success">💾 Salvar URL</button>
+    <button onclick="testarConexao()" style="background:#8b5cf6;">🔍 Testar Conexão</button>
+</div>
+</div>
+
+<!-- GESTÃO DE PESSOAS -->
+<div class="card">
+<h2>👤 Cadastro de Pessoas</h2>
+<form id="formPessoa">
+    <input type="text" id="nomePessoa" placeholder="Nome completo" required>
+    <input type="text" id="funcaoPessoa" placeholder="Função/Cargo" required>
+    <select id="corPessoa">
+        <option value="#10b981">🟢 Verde</option>
+        <option value="#3b82f6">🔵 Azul</option>
+        <option value="#f59e0b">🟠 Laranja</option>
+        <option value="#ef4444">🔴 Vermelho</option>
+        <option value="#8b5cf6">🟣 Roxo</option>
+        <option value="#ec4899">🩷 Rosa</option>
+        <option value="#14b8a6">🔷 Ciano</option>
+        <option value="#f97316">🟧 Coral</option>
+    </select>
+    <button type="submit" style="grid-column:1/-1;" class="btn-success">➕ Adicionar Pessoa</button>
+</form>
+
+<h3 style="margin-top:25px;margin-bottom:15px;">📋 Pessoas Cadastradas</h3>
+<table>
+<thead><tr><th>Cor</th><th>Nome</th><th>Função</th><th>Ações</th></tr></thead>
+<tbody id="listaPessoas"></tbody>
+</table>
+</div>
+
+<!-- CALENDÁRIO -->
+<div class="card">
+<h2>📅 Calendário da Escala</h2>
+<div class="mes-nav">
+    <button onclick="navegarMes(-1)">◀ Anterior</button>
+    <h3 id="mesAtual"></h3>
+    <button onclick="navegarMes(1)">Próximo ▶</button>
+</div>
+<div id="calendario" class="calendario-grid"></div>
+</div>
+
+<!-- ESTATÍSTICAS -->
+<div class="card">
+<h2>📊 Estatísticas do Mês</h2>
+<div id="estatisticas"></div>
+</div>
+
+</div>
+
+<!-- MODAL ADICIONAR PESSOAS NO DIA -->
+<div id="modalDia" class="modal">
+<div class="modal-content">
+    <span class="modal-close" onclick="fecharModal()">&times;</span>
+    <h3 id="modalTitulo">Adicionar Pessoas</h3>
+    
+    <div class="info-box" style="margin:20px 0;">
+        <strong>📌 Selecione as pessoas para este dia:</strong>
+    </div>
+    
+    <div id="checkboxContainer" class="checkbox-group"></div>
+    
+    <div style="display:flex;gap:15px;margin-top:25px;">
+        <button onclick="salvarPessoasDia()" class="btn-success" style="flex:1;">💾 Salvar</button>
+        <button onclick="fecharModal()" class="btn-danger" style="flex:1;">❌ Cancelar</button>
+    </div>
+</div>
+</div>
+
+<script>
+// =========================
+// CONFIGURAÇÃO
+// =========================
+const CONFIG_KEY = 'escala_api_config';
+let API_URL = '';
+let pessoas = [];
+let escalaData = {}; // {data: [pessoaId1, pessoaId2, ...]}
+let mesAtual = new Date();
+let diaAtualSelecionado = null;
+let isSyncing = false;
+
+// =========================
+// INICIALIZAÇÃO
+// =========================
+function init(){
+    carregarConfig();
+    carregarDadosLocal();
+    renderPessoas();
+    renderCalendario();
+    renderEstatisticas();
+    
+    if(API_URL){
+        sincronizarComSheets();
+        setInterval(sincronizarComSheets, 10000); // Sincroniza a cada 10s
+    }
+}
+
+function carregarConfig(){
+    const config = localStorage.getItem(CONFIG_KEY);
+    if(config){
+        const parsed = JSON.parse(config);
+        API_URL = parsed.apiUrl || '';
+        document.getElementById('apiUrl').value = API_URL;
+        updateStatusInfo();
+    }
+}
+
+function salvarConfigAPI(){
+    const url = document.getElementById('apiUrl').value.trim();
+    if(!url){
+        alert('⚠️ Por favor, insira uma URL válida!');
+        return;
+    }
+    
+    API_URL = url;
+    localStorage.setItem(CONFIG_KEY, JSON.stringify({apiUrl: url}));
+    updateStatusInfo();
+    alert('✅ URL salva com sucesso! Testando conexão...');
+    testarConexao();
+}
+
+async function testarConexao(){
+    if(!API_URL){
+        alert('⚠️ Configure a URL primeiro!');
+        return;
+    }
+    
+    updateSyncStatus('Testando...', 'syncing');
+    
+    try{
+        const response = await fetch(`${API_URL}?action=test`);
+        const data = await response.json();
+        
+        if(data.success){
+            alert('✅ Conexão estabelecida com sucesso!');
+            updateSyncStatus('Conectado', 'success');
+            sincronizarComSheets();
+        } else {
+            alert('❌ Erro na conexão: ' + (data.error || 'Desconhecido'));
+            updateSyncStatus('Erro', 'error');
+        }
+    } catch(error){
+        alert('❌ Erro ao conectar: ' + error.message);
+        updateSyncStatus('Offline', 'error');
+    }
+}
+
+function updateStatusInfo(){
+    const info = document.getElementById('statusInfo');
+    if(API_URL){
+        info.innerHTML = '✅ <strong>Conectado ao Google Sheets</strong> - Sincronização automática ativa';
+        info.style.background = '#d1fae5';
+        info.style.color = '#065f46';
+    } else {
+        info.innerHTML = '⚠️ <strong>Modo Offline</strong> - Configure a URL do Apps Script para sincronizar';
+        info.style.background = '#fef3c7';
+        info.style.color = '#92400e';
+    }
+}
+
+function updateSyncStatus(msg, status){
+    const indicator = document.getElementById('syncIndicator');
+    const statusText = document.getElementById('syncStatus');
+    
+    indicator.className = 'sync-indicator ' + status;
+    statusText.textContent = msg;
+}
+
+// =========================
+// PERSISTÊNCIA LOCAL
+// =========================
+function salvarDadosLocal(){
+    localStorage.setItem('escala_pessoas', JSON.stringify(pessoas));
+    localStorage.setItem('escala_data', JSON.stringify(escalaData));
+}
+
+function carregarDadosLocal(){
+    pessoas = JSON.parse(localStorage.getItem('escala_pessoas')) || [];
+    escalaData = JSON.parse(localStorage.getItem('escala_data')) || {};
+}
+
+// =========================
+// SINCRONIZAÇÃO COM SHEETS
+// =========================
+async function sincronizarComSheets(){
+    if(!API_URL || isSyncing) return;
+    
+    isSyncing = true;
+    updateSyncStatus('Sincronizando...', 'syncing');
+    
+    try{
+        // Buscar dados do Sheets
+        const response = await fetch(`${API_URL}?action=getData`);
+        const data = await response.json();
+        
+        if(data.success){
+            pessoas = data.pessoas || [];
+            escalaData = data.escalaData || {};
+            
+            salvarDadosLocal();
+            renderPessoas();
+            renderCalendario();
+            renderEstatisticas();
+            
+            updateSyncStatus('Sincronizado', 'success');
+        } else {
+            console.error('Erro ao sincronizar:', data.error);
+            updateSyncStatus('Erro', 'error');
+        }
+    } catch(error){
+        console.error('Erro na sincronização:', error);
+        updateSyncStatus('Offline', 'error');
+    } finally {
+        isSyncing = false;
+    }
+}
+
+async function enviarParaSheets(action, payload){
+    if(!API_URL) {
+        salvarDadosLocal();
+        return {success: true};
+    }
+    
+    updateSyncStatus('Salvando...', 'syncing');
+    
+    try{
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: new URLSearchParams({
+                action: action,
+                data: JSON.stringify(payload)
+            })
+        });
+        
+        const result = await response.json();
+        
+        if(result.success){
+            updateSyncStatus('Salvo', 'success');
+            setTimeout(() => sincronizarComSheets(), 1000);
+        } else {
+            updateSyncStatus('Erro ao salvar', 'error');
+        }
+        
+        return result;
+    } catch(error){
+        console.error('Erro ao enviar:', error);
+        updateSyncStatus('Erro', 'error');
+        salvarDadosLocal();
+        return {success: false, error: error.message};
+    }
+}
+
+// =========================
+// GESTÃO DE PESSOAS
+// =========================
+document.getElementById('formPessoa').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const pessoa = {
+        id: Date.now(),
+        nome: document.getElementById('nomePessoa').value,
+        funcao: document.getElementById('funcaoPessoa').value,
+        cor: document.getElementById('corPessoa').value
+    };
+    
+    pessoas.push(pessoa);
+    await enviarParaSheets('savePessoa', pessoa);
+    
+    e.target.reset();
+    renderPessoas();
+});
+
+function renderPessoas(){
+    const lista = document.getElementById('listaPessoas');
+    lista.innerHTML = '';
+    
+    pessoas.forEach(p => {
+        lista.innerHTML += `<tr>
+            <td><div style="width:30px;height:30px;background:${p.cor};border-radius:50%;margin:auto;"></div></td>
+            <td>${p.nome}</td>
+            <td>${p.funcao}</td>
+            <td>
+                <button class="btn-small btn-danger" onclick="deletarPessoa(${p.id})">🗑️ Excluir</button>
+            </td>
+        </tr>`;
+    });
+}
+
+async function deletarPessoa(id){
+    if(!confirm('⚠️ Deseja excluir esta pessoa? Ela será removida de todas as escalas!')) return;
+    
+    pessoas = pessoas.filter(p => p.id !== id);
+    
+    // Remover pessoa de todas as datas
+    Object.keys(escalaData).forEach(data => {
+        escalaData[data] = escalaData[data].filter(pId => pId !== id);
+        if(escalaData[data].length === 0){
+            delete escalaData[data];
+        }
+    });
+    
+    await enviarParaSheets('deletePessoa', {id, escalaData});
+    renderPessoas();
+    renderCalendario();
+    renderEstatisticas();
+}
+
+// =========================
+// CALENDÁRIO
+// =========================
+function renderCalendario(){
+    const ano = mesAtual.getFullYear();
+    const mes = mesAtual.getMonth();
+    
+    document.getElementById('mesAtual').textContent = 
+        mesAtual.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'});
+    
+    const primeiroDia = new Date(ano, mes, 1).getDay();
+    const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+    
+    const calendario = document.getElementById('calendario');
+    calendario.innerHTML = '';
+    
+    // Headers
+    ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].forEach(dia => {
+        const div = document.createElement('div');
+        div.className = 'dia-box dia-header';
+        div.textContent = dia;
+        calendario.appendChild(div);
+    });
+    
+    // Dias vazios
+    for(let i = 0; i < primeiroDia; i++){
+        const div = document.createElement('div');
+        div.className = 'dia-box dia-vazio';
+        calendario.appendChild(div);
+    }
+    
+    // Dias do mês
+    for(let dia = 1; dia <= ultimoDia; dia++){
+        const dataStr = `${ano}-${String(mes + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+        const pessoasDia = escalaData[dataStr] || [];
+        
+        const div = document.createElement('div');
+        div.className = 'dia-box';
+        
+        let html = `<div class="dia-numero">${dia}</div>`;
+        
+        pessoasDia.forEach(pId => {
+            const pessoa = pessoas.find(p => p.id === pId);
+            if(pessoa){
+                html += `<div class="pessoa-tag" style="background:${pessoa.cor};">${pessoa.nome.split(' ')[0]}</div>`;
+            }
+        });
+        
+        div.innerHTML = html;
+        div.onclick = () => abrirModalDia(dataStr);
+        calendario.appendChild(div);
+    }
+}
+
+function navegarMes(direcao){
+    mesAtual.setMonth(mesAtual.getMonth() + direcao);
+    renderCalendario();
+    renderEstatisticas();
+}
+
+// =========================
+// MODAL DIA
+// =========================
+function abrirModalDia(data){
+    diaAtualSelecionado = data;
+    const [ano, mes, dia] = data.split('-');
+    
+    document.getElementById('modalTitulo').textContent = `📅 ${dia}/${mes}/${ano}`;
+    
+    const container = document.getElementById('checkboxContainer');
+    container.innerHTML = '';
+    
+    const pessoasSelecionadas = escalaData[data] || [];
+    
+    pessoas.forEach(pessoa => {
+        const checked = pessoasSelecionadas.includes(pessoa.id) ? 'checked' : '';
+        
+        container.innerHTML += `
+            <div class="checkbox-item">
+                <input type="checkbox" id="check_${pessoa.id}" value="${pessoa.id}" ${checked}>
+                <div style="width:20px;height:20px;background:${pessoa.cor};border-radius:50%;margin-right:10px;"></div>
+                <label for="check_${pessoa.id}" style="flex:1;cursor:pointer;">
+                    <strong>${pessoa.nome}</strong> - ${pessoa.funcao}
+                </label>
+            </div>
+        `;
+    });
+    
+    document.getElementById('modalDia').classList.add('show');
+}
+
+function fecharModal(){
+    document.getElementById('modalDia').classList.remove('show');
+    diaAtualSelecionado = null;
+}
+
+async function salvarPessoasDia(){
+    if(!diaAtualSelecionado) return;
+    
+    const checkboxes = document.querySelectorAll('#checkboxContainer input[type="checkbox"]');
+    const pessoasSelecionadas = [];
+    
+    checkboxes.forEach(cb => {
+        if(cb.checked){
+            pessoasSelecionadas.push(parseInt(cb.value));
+        }
+    });
+    
+    if(pessoasSelecionadas.length === 0){
+        delete escalaData[diaAtualSelecionado];
+    } else {
+        escalaData[diaAtualSelecionado] = pessoasSelecionadas;
+    }
+    
+    await enviarParaSheets('saveEscalaData', {data: diaAtualSelecionado, pessoas: pessoasSelecionadas});
+    
+    fecharModal();
+    renderCalendario();
+    renderEstatisticas();
+}
+
+// =========================
+// ESTATÍSTICAS
+// =========================
+function renderEstatisticas(){
+    const ano = mesAtual.getFullYear();
+    const mes = mesAtual.getMonth();
+    
+    const primeiroDia = new Date(ano, mes, 1);
+    const ultimoDia = new Date(ano, mes + 1, 0);
+    
+    const stats = {};
+    pessoas.forEach(p => {
+        stats[p.id] = {nome: p.nome, cor: p.cor, count: 0};
+    });
+    
+    // Contar dias trabalhados no mês atual
+    Object.keys(escalaData).forEach(data => {
+        const dataObj = new Date(data + 'T00:00:00');
+        if(dataObj >= primeiroDia && dataObj <= ultimoDia){
+            escalaData[data].forEach(pId => {
+                if(stats[pId]){
+                    stats[pId].count++;
+                }
+            });
+        }
+    });
+    
+    const container = document.getElementById('estatisticas');
+    container.innerHTML = '';
+    
+    Object.values(stats).forEach(stat => {
+        container.innerHTML += `
+            <div style="background:var(--info-box-bg);padding:20px;border-radius:12px;text-align:center;margin:10px;">
+                <div style="width:40px;height:40px;background:${stat.cor};border-radius:50%;margin:0 auto 10px;"></div>
+                <div style="font-weight:700;font-size:18px;">${stat.nome}</div>
+                <div style="font-size:32px;font-weight:800;color:var(--header-bg);margin:10px 0;">${stat.count}</div>
+                <div style="font-size:12px;opacity:0.7;">dias neste mês</div>
+            </div>
+        `;
+    });
+}
+
+// =========================
+// UTILITÁRIOS
+// =========================
+function toggleTheme(){
+    document.body.classList.toggle('dark-mode');
+    localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+}
+
+if(localStorage.getItem('darkMode') === 'true'){
+    document.body.classList.add('dark-mode');
+}
+
+// Fechar modal clicando fora
+window.onclick = (e) => {
+    const modal = document.getElementById('modalDia');
+    if(e.target === modal){
+        fecharModal();
+    }
+};
+
+// Inicializar
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
